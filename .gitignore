@@ -1,0 +1,17 @@
+# Ignore your custom virtual environment
+tpoenv/
+
+# (optional) also ignore other common venv names in case you create them later
+venv/
+.venv/
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Ignore environment/config files
+.env
+
+# Ignore VSCode settings
+.vscode/

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h4>Select Region for Optimization</h4>
+    </div>
+    <div class="card-body">
+        <form action="/retailer/show_retailer_selection" method="post">
+            <input type="hidden" name="session_id" value="{{ session_id }}">
+            <div class="mb-3">
+                <label for="region" class="form-label">Choose a Region:</label>
+                <div class="btn-group w-100" role="group" aria-label="Region selection">
+                    {% for region_name in regions %}
+                    <input type="radio" class="btn-check" name="region" id="region_{{ loop.index }}" value="{{ region_name }}" autocomplete="off" {% if loop.first %}checked{% endif %}>
+                    <label class="btn btn-outline-primary" for="region_{{ loop.index }}">{{ region_name }}</label>
+                    {% endfor %}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-3">Proceed to Retailer Selection</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h4>Select Product Category</h4>
+    </div>
+    <div class="card-body">
+        <form action="/product/show_product_selection" method="post">
+            <input type="hidden" name="session_id" value="{{ session_id }}">
+            <div class="mb-3">
+                <label for="category" class="form-label">Choose a Category:</label>
+                <div class="btn-group w-100" role="group" aria-label="Category selection">
+                    {% for category_name in categories %}
+                    <input type="radio" class="btn-check" name="category" id="cat_{{ loop.index }}" value="{{ category_name }}" autocomplete="off" {% if loop.first %}checked{% endif %}>
+                    <label class="btn btn-outline-primary" for="cat_{{ loop.index }}">{{ category_name }}</label>
+                    {% endfor %}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-3">Proceed to Product Selection</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

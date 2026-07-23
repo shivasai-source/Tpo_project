@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header bg-info text-white">
+        <h4>Select Products & Constraints for '{{ category_name }}'</h4>
+    </div>
+    <div class="card-body">
+        <form action="/product/prepare_plan_view" method="post" id="productSelectionForm">
+            <input type="hidden" name="session_id" value="{{ session_id }}">
+            
+            <h5>1. Choose Products for Optimization:</h5>
+            <div class="mb-2 form-check">
+                <input type="checkbox" class="form-check-input" id="selectAllProducts">
+                <label class="form-check-label" for="selectAllProducts"><strong>Select All / Deselect All Products</strong></label>
+            </div>
+            <div class="mb-3">
+                {% if product_list %}
+                    <ul class="list-group product-selection-list">
+                        {% for product_name in product_list %}
+                        <li class="list-group-item">
+                            <div class="form-check">
+                                <input class="form-check-input product-checkbox" type="checkbox" name="selected_products" value="{{ product_name }}" id="product_{{ loop.index }}" {% if product_name in selected_products %}checked{% endif %}>
+                                <label class="form-check-label" for="product_{{ loop.index }}">{{ product_name }}</label>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">No products found for this category.</p>
+                {% endif %}
+            </div>
+            <div id="productSelectionErrorContainer"></div>
+
+            <h5 class="mt-4">2. Define Optimization Goal & Constraints for Selected Products:</h5>
+            <div class="mb-3">
+                <label for="optimization_goal" class="form-label">Optimization Goal:</label>
+                <select class="form-select" id="optimization_goal" name="optimization_goal" required>
+                    <option value="Revenue" {% if current_params.optimization_goal == 'Revenue' %}selected{% endif %}>Maximize Revenue</option>
+                    <option value="Margin" {% if current_params.optimization_goal == 'Margin' %}selected{% endif %}>Maximize Margin</option>
+                    <option value="Both" {% if current_params.optimization_goal == 'Both' %}selected{% endif %}>Maximize Both (Revenue & Margin)</option>
+                </select>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3"><label for="max_investment" class="form-label">Max Investment (₹):</label><input type="number" class="form-control" id="max_investment" name="max_investment" value="{{ current_params.max_investment }}" min="0" step="any" required></div>
+                <div class="col-md-4 mb-3"><label for="lower_discount" class="form-label">Lower Discount (%):</label><input type="number" class="form-control" id="lower_discount" name="lower_discount" value="{{ current_params.lower_discount }}" min="0" max="100" step="0.1" required></div>
+                <div class="col-md-4 mb-3"><label for="upper_discount" class="form-label">Upper Discount (%):</label><input type="number" class="form-control" id="upper_discount" name="upper_discount" value="{{ current_params.upper_discount }}" min="0" max="100" step="0.1" required></div>
+            </div>
+            <div id="discountRangeErrorContainer"></div>
+            
+            <div class="d-flex justify-content-between mt-4">
+                <a href="/product/" class="btn btn-secondary">Back to Category Selection</a>
+                <button type="submit" class="btn btn-primary">Review Plan for Selected Products</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded',function(){const e=document.getElementById("productSelectionForm"),t=document.getElementById("productSelectionErrorContainer"),o=document.getElementById("discountRangeErrorContainer"),c=document.getElementById("selectAllProducts"),l=e.querySelectorAll(".product-checkbox");c&&c.addEventListener("change",function(){l.forEach(e=>{e.checked=c.checked})}),l.forEach(e=>{e.addEventListener("change",()=>{c.checked=Array.from(l).every(e=>e.checked)})}),Array.from(l).every(e=>e.checked)&&(c.checked=!0),e.addEventListener("submit",function(n){let r=!0;if(e.localValidationPassed=!1,t.innerHTML="",o.innerHTML="",0===e.querySelectorAll('input[name="selected_products"]:checked').length&&(r=!1,t.innerHTML='<div class="alert alert-danger mt-1 p-2">Please select at least one product.</div>'),!isNaN(parseFloat(e.querySelector("#lower_discount").value))&&!isNaN(parseFloat(e.querySelector("#upper_discount").value))&&parseFloat(e.querySelector("#lower_discount").value)>parseFloat(e.querySelector("#upper_discount").value)&&(r=!1,o.innerHTML='<div class="alert alert-danger mt-2">Lower discount cannot be greater than upper discount.</div>'),!r)n.preventDefault();else{e.localValidationPassed=!0}})});
+</script>
+{% endblock %}

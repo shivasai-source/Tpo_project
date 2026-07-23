@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header bg-info text-white">
+        <h4>Select Retailers & Constraints for '{{ region_name }}' Region</h4>
+    </div>
+    <div class="card-body">
+        <form action="/retailer/prepare_plan_view" method="post" id="retailerSelectionForm">
+            <input type="hidden" name="session_id" value="{{ session_id }}">
+
+            <h5>1. Choose Retailers for Optimization:</h5>
+
+            {% if clustered_retailers %}
+                <div class="mb-3">
+                    <select class="form-select mb-3" id="clusterDropdown">
+                        <option selected disabled>-- Select Cluster --</option>
+                        {% for cluster_id, cluster_name in clustered_retailers.items() %}
+                        <option value="cluster_{{ loop.index0 }}">{{ cluster_id }}</option>
+                        {% endfor %}
+                    </select>
+
+                    {% set outer_index = 0 %}
+                    {% for cluster_name, retailers in clustered_retailers.items() %}
+                    <div class="cluster-group" id="cluster_{{ loop.index0 }}" style="display: none;">
+                        <h6 class="mt-2 d-flex justify-content-between align-items-center">
+    <strong>{{ cluster_name }}</strong>
+    <div class="form-check">
+        <input class="form-check-input select-all-checkbox" type="checkbox" id="select_all_{{ loop.index0 }}" data-cluster="cluster_{{ loop.index0 }}">
+        <label class="form-check-label small" for="select_all_{{ loop.index0 }}">Select All</label>
+    </div>
+</h6>
+<ul class="list-group product-selection-list">
+                            {% for retailer_name in retailers %}
+                            <li class="list-group-item">
+                                <div class="form-check">
+                                    <input class="form-check-input retailer-checkbox" type="checkbox" name="selected_retailers" value="{{ retailer_name }}" id="retailer_{{ outer_index }}_{{ loop.index0 }}" {% if retailer_name in selected_retailers %}checked{% endif %}>
+                                    <label class="form-check-label" for="retailer_{{ outer_index }}_{{ loop.index0 }}">{{ retailer_name }}</label>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% set outer_index = outer_index + 1 %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted">No retailers found for this region.</p>
+            {% endif %}
+
+            <div id="retailerSelectionErrorContainer"></div>
+
+            <h5 class="mt-4">2. Define Optimization Goal & Constraints for Selected Retailers:</h5>
+            <div class="mb-3">
+                <label for="optimization_goal" class="form-label">Optimization Goal:</label>
+                <select class="form-select" id="optimization_goal" name="optimization_goal" required>
+                    <option value="Revenue" {% if current_params.optimization_goal == 'Revenue' %}selected{% endif %}>Maximize Revenue</option>
+                    <option value="Margin" {% if current_params.optimization_goal == 'Margin' %}selected{% endif %}>Maximize Margin</option>
+                    <option value="Both" {% if current_params.optimization_goal == 'Both' %}selected{% endif %}>Maximize Both (Revenue & Margin)</option>
+                </select>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3"><label for="max_investment" class="form-label">Max Investment (₹):</label><input type="number" class="form-control" id="max_investment" name="max_investment" value="{{ current_params.max_investment }}" min="0" step="any" required></div>
+                <div class="col-md-4 mb-3"><label for="lower_discount" class="form-label">Lower Discount (%):</label><input type="number" class="form-control" id="lower_discount" name="lower_discount" value="{{ current_params.lower_discount }}" min="0" max="100" step="0.1" required></div>
+                <div class="col-md-4 mb-3"><label for="upper_discount" class="form-label">Upper Discount (%):</label><input type="number" class="form-control" id="upper_discount" name="upper_discount" value="{{ current_params.upper_discount }}" min="0" max="100" step="0.1" required></div>
+            </div>
+
+            <div id="discountRangeErrorContainer"></div>
+
+            <div class="d-flex justify-content-between mt-4">
+                <a href="/retailer/" class="btn btn-secondary">Back to Region Selection</a>
+                <button type="submit" class="btn btn-primary">Review Plan for Selected Retailers</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById("retailerSelectionForm");
+    const clusterDropdown = document.getElementById("clusterDropdown");
+    const allClusterDivs = document.querySelectorAll(".cluster-group");
+    const retailerError = document.getElementById("retailerSelectionErrorContainer");
+    const discountError = document.getElementById("discountRangeErrorContainer");
+
+    // Dropdown behavior
+    clusterDropdown.addEventListener("change", function () {
+        allClusterDivs.forEach(div => div.style.display = "none");
+        const selected = clusterDropdown.value;
+        const selectedDiv = document.getElementById(selected);
+        if (selectedDiv) selectedDiv.style.display = "block";
+    });
+
+    // Form validation
+    form.addEventListener("submit", function (e) {
+        let valid = true;
+        retailerError.innerHTML = "";
+        discountError.innerHTML = "";
+
+        const checkedRetailers = form.querySelectorAll('input[name="selected_retailers"]:checked');
+        const lower = parseFloat(form.querySelector("#lower_discount").value);
+        const upper = parseFloat(form.querySelector("#upper_discount").value);
+
+        if (checkedRetailers.length === 0) {
+            retailerError.innerHTML = '<div class="alert alert-danger mt-1 p-2">Please select at least one retailer.</div>';
+            valid = false;
+        }
+
+        if (!isNaN(lower) && !isNaN(upper) && lower > upper) {
+            discountError.innerHTML = '<div class="alert alert-danger mt-2">Lower discount cannot be greater than upper discount.</div>';
+            valid = false;
+        }
+
+        if (!valid) e.preventDefault();
+    });
+
+    // ✅ Select All logic
+    const selectAllCheckboxes = document.querySelectorAll(".select-all-checkbox");
+
+    selectAllCheckboxes.forEach(selectAll => {
+        selectAll.addEventListener("change", function () {
+            const clusterId = this.getAttribute("data-cluster");
+            const clusterGroup = document.getElementById(clusterId);
+            const checkboxes = clusterGroup.querySelectorAll(".retailer-checkbox");
+
+            checkboxes.forEach(cb => {
+                cb.checked = this.checked;
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

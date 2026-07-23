@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header bg-success text-white">
+        <h4>Optimization Results for {{ category_name }} Category ({{ num_optimized_items }} Product(s) Optimized)</h4>
+        <p class="mb-0 small">Goal: Maximize {{ optimization_goal }}</p>
+    </div>
+    <div class="card-body">
+        <h5 class="card-title">Total Metrics for Optimized Products: Planned vs. Optimized</h5>
+        <div class="table-responsive mb-4"><table class="table table-bordered"><thead class="table-light"><tr>{% for col in total_subset_columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>{% for row in total_subset_data %}<tr><td>{{ row['Data-Totals'] }}</td><td>{{ row['Planned'] }}</td><td>{{ row['Optimized'] }}</td><td class="{% if '%' in row['% Change'] and (row['% Change']|replace('%','')|float > 0) %}text-success{% elif '%' in row['% Change'] %}text-danger{% endif %}">{{ row['% Change'] }}</td></tr>{% endfor %}</tbody></table></div>
+
+        <h5 class="card-title mt-4">Impact on Full '{{ category_name }}' Category</h5>
+        <div class="table-responsive mb-4"><table class="table table-bordered"><thead class="table-light"><tr>{% for col in total_full_category_columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>{% for row in total_full_category_data %}<tr><td>{{ row['Data-Totals'] }}</td><td>{{ row['Planned'] }}</td><td>{{ row['Optimized State'] }}</td><td class="{% if '%' in row['% Change'] and (row['% Change']|replace('%','')|float > 0) %}text-success{% elif '%' in row['% Change'] %}text-danger{% endif %}">{{ row['% Change'] }}</td></tr>{% endfor %}</tbody></table></div>
+
+        <h5 class="card-title mt-4">Details for Optimized Products</h5>
+        <div class="table-responsive mb-4"><table class="table table-bordered table-striped table-hover"><thead class="table-light"><tr>{% for col in optimized_columns %}<th>{{ col.replace('_', ' ').replace('Percent', '%') }}</th>{% endfor %}</tr></thead><tbody>{% for row in optimized_data %}<tr>{% for col_key in optimized_columns %}<td>{{ row[col_key] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+
+        <hr class="my-4"><h3 class="text-center mb-4">Visualizations for Optimized Products</h3>
+        <div class="card mb-4"><div class="card-header"><h6>Planned vs. Optimized Margin</h6></div><div class="card-body text-center">{% if plots.plot_planned_vs_optimized_margin %}<img src="data:image/png;base64,{{ plots.plot_planned_vs_optimized_margin }}" class="img-fluid">{% endif %}</div></div>
+        <div class="card mb-4"><div class="card-header"><h6>Planned vs. Optimized Revenue</h6></div><div class="card-body text-center">{% if plots.plot_planned_vs_optimized_revenue %}<img src="data:image/png;base64,{{ plots.plot_planned_vs_optimized_revenue }}" class="img-fluid">{% endif %}</div></div>
+        <div class="card mb-4"><div class="card-header"><h6>Performance Analysis</h6></div><div class="card-body row text-center"><div class="col-md-12 mb-3"><strong>Revenue Increase (%)</strong><br>{% if plots.revenue_increase %}<img src="data:image/png;base64,{{ plots.revenue_increase }}" class="img-fluid">{% endif %}</div><div class="col-md-12 mb-3"><strong>Margin Increase (%)</strong><br>{% if plots.margin_increase %}<img src="data:image/png;base64,{{ plots.margin_increase }}" class="img-fluid">{% endif %}</div><div class="col-md-12"><strong>Optimized Discount Applied (%)</strong><br>{% if plots.optimized_discount_applied %}<img src="data:image/png;base64,{{ plots.optimized_discount_applied }}" class="img-fluid">{% endif %}</div></div></div>
+        <div class="card mb-4"><div class="card-header"><h6>Optimized Investment Allocation</h6></div><div class="card-body text-center">{% if plots.plot_investment_allocation_pie %}<img src="data:image/png;base64,{{ plots.plot_investment_allocation_pie }}" class="img-fluid">{% endif %}</div></div>
+        <div class="card mb-4"><div class="card-header"><h6>Hypothetical Cumulative Growth</h6></div><div class="card-body text-center">{% if plots.plot_cumulative_growth_curve %}<img src="data:image/png;base64,{{ plots.plot_cumulative_growth_curve }}" class="img-fluid">{% endif %}</div></div>
+        <div class="card mb-4"><div class="card-header"><h6>Return on Investment (ROI) by Product</h6></div><div class="card-body text-center">{% if plots.plot_roi_by_item %}<img src="data:image/png;base64,{{ plots.plot_roi_by_item }}" class="img-fluid">{% endif %}</div></div>
+        <div class="card mb-4"><div class="card-header"><h6>Volume vs. Margin Trade-off</h6></div><div class="card-body text-center">{% if plots.plot_volume_margin_tradeoff_bubble %}<img src="data:image/png;base64,{{ plots.plot_volume_margin_tradeoff_bubble }}" class="img-fluid">{% endif %}</div></div>
+
+        <hr class="my-4">
+        <form action="/product/process_results_page" method="post">
+            <input type="hidden" name="session_id" value="{{ session_id }}">
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="/" class="btn btn-secondary me-md-2">Start Over</a>
+                <a href="/product/go_to_product_selection?session_id={{ session_id }}&category={{ category_name }}" class="btn btn-info me-md-2">Re-select Products in '{{ category_name }}'</a>
+                <button type="submit" class="btn btn-primary">Mark as Processed & View Again</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if processed %}<div class="alert alert-success mt-4">Results marked as processed!</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card text-center">
+    <div class="card-header bg-primary text-white">
+        <h2>Welcome to Trade Promotion Optimization</h2>
+    </div>
+    <div class="card-body">
+        <h5 class="card-title">Choose Your Optimization Level</h5>
+        <p class="card-text">Select whether you want to optimize promotions at the retailer level or for specific products within a category.</p>
+        <div class="d-grid gap-3 col-md-6 mx-auto mt-4">
+            <a href="/retailer/" class="btn btn-lg btn-success">Retailer Level Optimization</a>
+            <a href="/product/" class="btn btn-lg btn-info">Product Level Optimization</a>
+        </div>
+    </div>
+    <div class="card-footer text-muted">
+        Select an option to begin.
+    </div>
+</div>
+{% endblock %}
